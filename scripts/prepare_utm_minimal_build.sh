@@ -30,6 +30,19 @@ if old_build not in source:
     raise SystemExit("Could not find expected upstream build() helper")
 source = source.replace(old_build, new_build, 1)
 
+# ios-tci is an interpreter-only target here; do not enable UTM's private
+# Hypervisor.framework path or rely on its private entitlements.
+old_tci = '''    *-tci )
+        if [ "$ARCH" == "arm64" ]; then
+'''
+new_tci = '''    *-tci )
+        HVF_FLAGS="--disable-hvf"
+        if [ "$ARCH" == "arm64" ]; then
+'''
+if old_tci not in source:
+    raise SystemExit("Could not find expected ios-tci platform block")
+source = source.replace(old_tci, new_tci, 1)
+
 # The upstream preflight also requires GPU-stack tools that this headless build
 # intentionally does not compile or link.
 check_start = source.index("check_env () {")
