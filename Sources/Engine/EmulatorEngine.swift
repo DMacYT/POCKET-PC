@@ -20,35 +20,82 @@ protocol EmulatorEngine: AnyObject {
 enum EmulatorEngineError: LocalizedError {
     case backendNotIntegrated
     case missingBootImage
+    case backendFailure(String)
 
     var errorDescription: String? {
         switch self {
         case .backendNotIntegrated:
-            return "The no-JIT QEMU interpreter backend has not been integrated yet."
+            return QEMUBackendStatus.description
         case .missingBootImage:
-            return "Select a boot image before starting this virtual machine."
+            return "Select an installation image before starting this virtual machine."
+        case .backendFailure(let message):
+            return message
         }
     }
 }
 
-/// Honest placeholder. This deliberately does not pretend that a VM can boot yet.
+/// Calls the native bridge. The checked-in C bridge intentionally reports unavailable
+/// until the iOS arm64 TCTI QEMU framework is built, audited, and linked.
 final class NoJITEmulatorEngine: EmulatorEngine {
     private(set) var state: EmulatorEngineState = .unavailable
 
     func start(configuration: VirtualMachineConfiguration, bootImageURL: URL) async throws {
-        state = .failed(EmulatorEngineError.backendNotIntegrated.localizedDescription)
-        throw EmulatorEngineError.backendNotIntegrated
+        state = .preparing
+        do {
+            let data = try QEMUConfigurationBuilder.jsonData(
+                for: configuration,
+                bootImageURL: bootImageURL
+            )
+            guard let json = String(data: data, encoding: .utf8) else {
+                throw EmulatorEngineError.backendFailure("Could not encode the QEMU configuration.")
+            }
+
+            var errorBuffer = [CChar](repeating: 0, count: 512)
+            let result = json.withCString { jsonPointer in
+                errorBuffer.withUnsafeMutableBufferPointer { buffer in
+                    pocketpc_qemu_start(jsonPointer, buffer.baseAddress, buffer.count)
+                }
+            }
+
+            guard result == 0 else {
+                let message = errorBuffer.withUnsafeBufferPointer { buffer -> String in
+                    guard let baseAddress = buffer.baseAddress else {
+                        return QEMUBackendStatus.description
+                    }
+                    let value = String(cString: baseAddress)
+                    return value.isEmpty ? QEMUBackendStatus.description : value
+                }
+                state = .failed(message)
+                throw EmulatorEngineError.backendFailure(message)
+            }
+            state = .running
+        } catch {
+            if case .failed = state {
+                throw error
+            }
+            state = .failed(error.localizedDescription)
+            throw error
+        }
     }
 
     func pause() async throws {
-        throw EmulatorEngineError.backendNotIntegrated
+        let result = pocketpc_qemu_pause()
+        guard result == 0 else {
+            throw EmulatorEngineError.backendFailure("The QEMU pause interface is not available.")
+        }
+        state = .paused
     }
 
     func resume() async throws {
-        throw EmulatorEngineError.backendNotIntegrated
+        let result = pocketpc_qemu_resume()
+        guard result == 0 else {
+            throw EmulatorEngineError.backendFailure("The QEMU resume interface is not available.")
+        }
+        state = .running
     }
 
     func stop() async {
+        _ = pocketpc_qemu_stop()
         state = .stopped
     }
 }
