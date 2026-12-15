@@ -13,6 +13,23 @@ import sys
 path = Path(sys.argv[1])
 source = path.read_text()
 
+# UTM's generic build() helper must consume a directory argument before
+# forwarding the remaining arguments to configure (URL inputs already do so).
+old_build = '''    if [ -d "$1" ]; then
+        DIR="$1"
+        NAME="$(basename "$DIR")"
+    else
+'''
+new_build = '''    if [ -d "$1" ]; then
+        DIR="$1"
+        NAME="$(basename "$DIR")"
+        shift 1
+    else
+'''
+if old_build not in source:
+    raise SystemExit("Could not find expected upstream build() helper")
+source = source.replace(old_build, new_build, 1)
+
 # The upstream preflight also requires GPU-stack tools that this headless build
 # intentionally does not compile or link.
 check_start = source.index("check_env () {")
