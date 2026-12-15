@@ -28,4 +28,4 @@ int pocketpc_qemu_start(const char *configuration_json, char *error_buffer, size
 
 int pocketpc_qemu_pause(void) { return -1001; }
 int pocketpc_qemu_resume(void) { return -1001; }
-int pocketpc_qemu_stop(void) { return 0; }
+int pocketpc_qemu_stop(void) { return -1001; }
