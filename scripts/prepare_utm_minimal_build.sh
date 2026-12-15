@@ -13,6 +13,25 @@ import sys
 path = Path(sys.argv[1])
 source = path.read_text()
 
+# Limit source downloads/clones to the actual headless QEMU dependency graph.
+download_start = source.index("download_all () {")
+download_end = source.index("\ncopy_private_headers () {", download_start)
+minimal_downloads = """download_all () {
+    [ -d "$BUILD_DIR" ] || mkdir -p "$BUILD_DIR"
+    download $PKG_CONFIG_SRC
+    download $FFI_SRC
+    download $ICONV_SRC
+    download $GETTEXT_SRC
+    download $GLIB_SRC
+    download $GPG_ERROR_SRC
+    download $GCRYPT_SRC
+    download $PIXMAN_SRC
+    download $OPENSSL_SRC
+    clone $LIBUCONTEXT_REPO $LIBUCONTEXT_COMMIT "$LIBUCONTEXT_SUBDIRS"
+}
+"""
+source = source[:download_start] + minimal_downloads + source[download_end:]
+
 start = source.index("build_qemu_dependencies () {")
 end = source.index("\nbuild_spice_client () {", start)
 minimal = """build_qemu_dependencies () {
