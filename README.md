@@ -4,7 +4,7 @@ A native iOS PC emulator frontend. The project is designed around **strict no-JI
 
 ## Current status
 
-This repository is at the initial application scaffold stage. No guest operating system can boot yet.
+The app foundation, persistent VM setup, ISO import, native bridge contract, QEMU configuration serializer, and a pinned UTM-SE TCTI build workflow are in the repository. The QEMU runtime is not yet linked into the app, so no guest operating system can boot yet.
 
 ## No-JIT architecture
 
@@ -14,10 +14,10 @@ The planned CPU backend is QEMU system emulation using its TCG threaded interpre
 
 ## Planned milestones
 
-1. SwiftUI application shell and machine configuration.
-2. Build a pinned QEMU TCTI runtime for iOS arm64.
-3. Add a native bridge and QEMU lifecycle management.
-4. Add guest display, keyboard, touch mouse, and storage.
+1. SwiftUI application shell, machine configuration, persistence, and ISO import.
+2. Build the pinned UTM-SE QEMU TCTI runtime for iOS arm64 (workflow added).
+3. Link the runtime and replace the native C placeholder with the in-process QEMU lifecycle.
+4. Add guest display, keyboard, touch mouse, and virtual storage.
 5. Boot a small test Linux image on a physical iPhone.
 6. Add legacy PC operating systems where practical (DOS, Windows 95/98/XP).
 
