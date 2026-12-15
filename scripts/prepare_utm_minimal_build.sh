@@ -16,10 +16,10 @@ source = path.read_text()
 # The upstream preflight also requires GPU-stack tools that this headless build
 # intentionally does not compile or link.
 check_start = source.index("check_env () {")
-check_end = source.index("\\n}\\n", check_start) + 3
+check_end = source.index("\n}\n", check_start) + 3
 check = source[check_start:check_end]
-check = "\\n".join(
-    line for line in check.split("\\n")
+check = "\n".join(
+    line for line in check.split("\n")
     if not any(token in line for token in (
         "brew --prefix llvm",
         "brew --prefix spirv-llvm-translator",
@@ -31,8 +31,8 @@ source = source[:check_start] + check + source[check_end:]
 
 # Python 3.12+ removed stdlib distutils; setuptools still ships its compatibility copy.
 source = source.replace(
-    'python_module_test () {\\n    python3 -c "import $1"\\n}',
-    'python_module_test () {\\n    if [ "$1" = "distutils" ]; then\\n        python3 -c "import setuptools; import setuptools._distutils"\\n    else\\n        python3 -c "import $1"\\n    fi\\n}'
+    'python_module_test () {\n    python3 -c "import $1"\n}',
+    'python_module_test () {\n    if [ "$1" = "distutils" ]; then\n        python3 -c "import setuptools; import setuptools._distutils"\n    else\n        python3 -c "import $1"\n    fi\n}'
 )
 
 # Limit source downloads/clones to the actual headless QEMU dependency graph.
