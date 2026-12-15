@@ -15,6 +15,7 @@ struct VirtualMachineConfiguration: Identifiable, Codable, Equatable {
     var cpuCores: Int
     var diskSizeGiB: Int
     var bootImageName: String? = nil
+    var virtualDiskName: String? = nil
 
     static let starter = VirtualMachineConfiguration(
         name: "New PC",
