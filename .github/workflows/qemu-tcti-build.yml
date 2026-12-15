@@ -1,0 +1,69 @@
+name: Build no-JIT QEMU TCTI runtime
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/qemu-tcti-build.yml"
+      - "scripts/verify_qemu_build.sh"
+      - "docs/QEMU_BACKEND.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qemu-tcti-ios-arm64
+  cancel-in-progress: false
+
+jobs:
+  build-ios-tcti:
+    name: Build iOS arm64 threaded interpreter sysroot
+    runs-on: macos-26
+    timeout-minutes: 360
+    steps:
+      - name: Checkout POCKET-PC
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned UTM build system
+        uses: actions/checkout@v4
+        with:
+          repository: utmapp/UTM
+          ref: 3d4b8d8cb1ce93a8b1a9610695c12487685f0c15
+          path: vendor/UTM
+          submodules: recursive
+
+      - name: Select Xcode
+        run: xcodebuild -version
+
+      - name: Install UTM build requirements
+        run: |
+          brew uninstall cmake || true
+          brew install bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake
+          brew install llvm spirv-llvm-translator libxcb libxrandr
+          pip3 install --break-system-packages --user six pyparsing pyyaml setuptools distlib mako
+          gem install --user-install xcpretty
+          echo "/usr/local/opt/bison/bin:/opt/homebrew/opt/bison/bin" >> "$GITHUB_PATH"
+          rm -f /usr/local/lib/pkgconfig/*.pc || true
+
+      - name: Build QEMU and dependencies with threaded interpreter
+        working-directory: vendor/UTM
+        env:
+          NCPU: "1"
+        run: ./scripts/build_dependencies.sh -p ios-tci -a arm64
+
+      - name: Verify build output and record provenance
+        run: bash scripts/verify_qemu_build.sh vendor/UTM
+
+      - name: Archive TCTI sysroot
+        run: tar -czf POCKET-PC-iOS-arm64-TCTI-sysroot.tar.gz -C vendor/UTM sysroot-iOS-TCI-arm64 POCKET-PC-build-provenance.txt
+
+      - name: Upload TCTI sysroot
+        uses: actions/upload-artifact@v4
+        with:
+          name: POCKET-PC-iOS-arm64-TCTI-sysroot
+          path: |
+            POCKET-PC-iOS-arm64-TCTI-sysroot.tar.gz
+            vendor/UTM/POCKET-PC-build-provenance.txt
+          if-no-files-found: error
+          retention-days: 14
