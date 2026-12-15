@@ -7,6 +7,9 @@ struct MachineDetailView: View {
     @State private var showingImagePicker = false
     @State private var importError: String?
     @State private var showingImportError = false
+    @State private var launchError: String?
+    @State private var showingLaunchError = false
+    @State private var isLaunching = false
 
     private var machine: VirtualMachineConfiguration? {
         store.machine(id: machineID)
@@ -55,10 +58,29 @@ struct MachineDetailView: View {
                         }
                     }
 
-                    Section("Emulator") {
-                        Label("CPU engine not integrated", systemImage: "hourglass")
-                            .foregroundStyle(.orange)
-                        Text("The virtual machine configuration is saved, but it cannot boot until the no-JIT QEMU interpreter backend is integrated.")
+                    Section("Start virtual machine") {
+                        Button {
+                            startMachine(machine)
+                        } label: {
+                            HStack {
+                                if isLaunching {
+                                    ProgressView()
+                                } else {
+                                    Image(systemName: "play.fill")
+                                }
+                                Text(isLaunching ? "Preparing..." : "Start PC")
+                            }
+                        }
+                        .disabled(isLaunching || machine.bootImageName == nil)
+
+                        Label(
+                            QEMUBackendStatus.description,
+                            systemImage: QEMUBackendStatus.isLinked ? "checkmark.circle" : "exclamationmark.triangle"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(QEMUBackendStatus.isLinked ? .green : .orange)
+
+                        Text("The app will only start a guest after the audited no-JIT QEMU TCTI runtime is linked.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -82,6 +104,31 @@ struct MachineDetailView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(importError ?? "Unknown error")
+        }
+        .alert("Cannot start PC", isPresented: $showingLaunchError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(launchError ?? "The emulator backend is unavailable.")
+        }
+    }
+
+    private func startMachine(_ machine: VirtualMachineConfiguration) {
+        guard let imageURL = store.bootImageURL(for: machine) else {
+            launchError = "Import an ISO first."
+            showingLaunchError = true
+            return
+        }
+
+        isLaunching = true
+        Task {
+            let engine = NoJITEmulatorEngine()
+            do {
+                try await engine.start(configuration: machine, bootImageURL: imageURL)
+            } catch {
+                launchError = error.localizedDescription
+                showingLaunchError = true
+            }
+            isLaunching = false
         }
     }
 
