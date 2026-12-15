@@ -96,7 +96,11 @@ final class NoJITEmulatorEngine: EmulatorEngine {
     }
 
     func stop() async {
-        _ = pocketpc_qemu_stop()
-        state = .stopped
+        let result = pocketpc_qemu_stop()
+        if result == 0 {
+            state = .stopped
+        } else {
+            state = .failed("The QEMU runtime is not linked; the virtual machine was not stopped by the backend.")
+        }
     }
 }
