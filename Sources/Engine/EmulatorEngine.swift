@@ -11,7 +11,7 @@ enum EmulatorEngineState: Equatable {
 
 protocol EmulatorEngine: AnyObject {
     var state: EmulatorEngineState { get }
-    func start(configuration: VirtualMachineConfiguration, bootImageURL: URL) async throws
+    func start(configuration: VirtualMachineConfiguration, bootImageURL: URL, diskImageURL: URL) async throws
     func pause() async throws
     func resume() async throws
     func stop() async
@@ -39,12 +39,13 @@ enum EmulatorEngineError: LocalizedError {
 final class NoJITEmulatorEngine: EmulatorEngine {
     private(set) var state: EmulatorEngineState = .unavailable
 
-    func start(configuration: VirtualMachineConfiguration, bootImageURL: URL) async throws {
+    func start(configuration: VirtualMachineConfiguration, bootImageURL: URL, diskImageURL: URL) async throws {
         state = .preparing
         do {
             let data = try QEMUConfigurationBuilder.jsonData(
                 for: configuration,
-                bootImageURL: bootImageURL
+                bootImageURL: bootImageURL,
+                diskImageURL: diskImageURL
             )
             guard let json = String(data: data, encoding: .utf8) else {
                 throw EmulatorEngineError.backendFailure("Could not encode the QEMU configuration.")
