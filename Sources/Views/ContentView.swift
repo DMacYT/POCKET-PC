@@ -29,7 +29,7 @@ struct ContentView: View {
             }
             .navigationTitle("POCKET PC")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         showingCreateMachine = true
                     } label: {
@@ -37,7 +37,7 @@ struct ContentView: View {
                     }
                     .accessibilityLabel("Create virtual machine")
                 }
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .navigationBarLeading) {
                     if !store.machines.isEmpty {
                         EditButton()
                     }
