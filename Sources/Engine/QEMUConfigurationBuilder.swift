@@ -5,10 +5,14 @@ import Foundation
 enum QEMUConfigurationBuilder {
     static func makeConfiguration(
         for machine: VirtualMachineConfiguration,
-        bootImageURL: URL
+        bootImageURL: URL,
+        diskImageURL: URL
     ) throws -> [String: Any] {
         guard FileManager.default.fileExists(atPath: bootImageURL.path) else {
             throw ConfigurationError.bootImageDoesNotExist
+        }
+        guard FileManager.default.fileExists(atPath: diskImageURL.path) else {
+            throw ConfigurationError.diskImageDoesNotExist
         }
 
         let memory = min(max(machine.memoryMiB, 128), 2048)
@@ -26,23 +30,34 @@ enum QEMUConfigurationBuilder {
             "display": "vga",
             "bootImage": bootImageURL.path,
             "bootImageReadOnly": true,
+            "virtualDisk": diskImageURL.path,
+            "virtualDiskFormat": "raw",
+            "virtualDiskInterface": "ide",
+            "bootOrder": "cd",
             "jit": false
         ]
     }
 
     static func jsonData(
         for machine: VirtualMachineConfiguration,
-        bootImageURL: URL
+        bootImageURL: URL,
+        diskImageURL: URL
     ) throws -> Data {
-        let object = try makeConfiguration(for: machine, bootImageURL: bootImageURL)
+        let object = try makeConfiguration(for: machine, bootImageURL: bootImageURL, diskImageURL: diskImageURL)
         return try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
     }
 
     enum ConfigurationError: LocalizedError {
         case bootImageDoesNotExist
+        case diskImageDoesNotExist
 
         var errorDescription: String? {
-            "The selected boot image could not be found in the app's storage."
+            switch self {
+            case .bootImageDoesNotExist:
+                return "The selected boot image could not be found in the app's storage."
+            case .diskImageDoesNotExist:
+                return "The virtual hard disk could not be found in the app's storage."
+            }
         }
     }
 }
