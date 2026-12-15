@@ -62,6 +62,38 @@ final class VirtualMachineStore: ObservableObject {
         return safeName
     }
 
+    /// Creates a sparse raw disk file on first use and keeps it in the app container.
+    /// Existing disks are never resized automatically, to avoid destroying guest data.
+    func ensureVirtualDisk(for machineID: UUID) throws -> URL {
+        guard let index = machines.firstIndex(where: { $0.id == machineID }) else {
+            throw StoreError.machineNotFound
+        }
+
+        let diskDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Disks", isDirectory: true)
+        try fileManager.createDirectory(at: diskDirectory, withIntermediateDirectories: true)
+
+        let diskName = machines[index].virtualDiskName ?? "\(machineID.uuidString)-disk.raw"
+        let diskURL = diskDirectory.appendingPathComponent(diskName)
+
+        if !fileManager.fileExists(atPath: diskURL.path) {
+            guard fileManager.createFile(atPath: diskURL.path, contents: nil) else {
+                throw StoreError.diskCreationFailed
+            }
+            let sizeGiB = min(max(machines[index].diskSizeGiB, 2), 64)
+            let sizeBytes = UInt64(sizeGiB) * 1024 * 1024 * 1024
+            let handle = try FileHandle(forWritingTo: diskURL)
+            try handle.truncate(atOffset: sizeBytes)
+            try handle.close()
+        }
+
+        if machines[index].virtualDiskName != diskName {
+            machines[index].virtualDiskName = diskName
+            save()
+        }
+        return diskURL
+    }
+
     func bootImageURL(for machine: VirtualMachineConfiguration) -> URL? {
         guard let name = machine.bootImageName else { return nil }
         return fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -91,5 +123,6 @@ final class VirtualMachineStore: ObservableObject {
 
     enum StoreError: Error {
         case machineNotFound
+        case diskCreationFailed
     }
 }
