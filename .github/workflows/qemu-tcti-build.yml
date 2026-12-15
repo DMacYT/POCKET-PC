@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build-ios-tcti:
     name: Build minimal iOS arm64 threaded-interpreter QEMU
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 360
     steps:
       - name: Checkout POCKET-PC
