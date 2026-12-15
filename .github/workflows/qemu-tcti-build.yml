@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/qemu-tcti-build.yml"
       - "scripts/verify_qemu_build.sh"
+      - "scripts/prepare_utm_minimal_build.sh"
       - "docs/QEMU_BACKEND.md"
 
 permissions:
@@ -18,8 +19,8 @@ concurrency:
 
 jobs:
   build-ios-tcti:
-    name: Build iOS arm64 threaded interpreter sysroot
-    runs-on: macos-26
+    name: Build minimal iOS arm64 threaded-interpreter QEMU
+    runs-on: macos-15
     timeout-minutes: 360
     steps:
       - name: Checkout POCKET-PC
@@ -36,23 +37,22 @@ jobs:
       - name: Select Xcode
         run: xcodebuild -version
 
-      - name: Install UTM build requirements
+      - name: Install minimal build requirements
         run: |
-          brew uninstall cmake || true
-          brew install bison pkg-config gettext glib-utils libgpg-error nasm make meson cmake
-          brew install llvm spirv-llvm-translator libxcb libxrandr
-          pip3 install --break-system-packages --user six pyparsing pyyaml setuptools distlib mako
-          gem install --user-install xcpretty
-          echo "/usr/local/opt/bison/bin:/opt/homebrew/opt/bison/bin" >> "$GITHUB_PATH"
-          rm -f /usr/local/lib/pkgconfig/*.pc || true
+          brew install bison pkg-config gettext glib-utils libgpg-error nasm meson cmake
+          pip3 install --user six pyparsing pyyaml setuptools distlib mako
+          echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
 
-      - name: Build QEMU and dependencies with threaded interpreter
+      - name: Prepare minimal headless QEMU build
+        run: bash scripts/prepare_utm_minimal_build.sh vendor/UTM/scripts/build_dependencies.sh
+
+      - name: Build QEMU TCTI for arm64
         working-directory: vendor/UTM
         env:
-          NCPU: "1"
+          NCPU: "2"
         run: ./scripts/build_dependencies.sh -p ios-tci -a arm64
 
-      - name: Verify build output and record provenance
+      - name: Verify actual QEMU frameworks and threaded interpreter
         run: bash scripts/verify_qemu_build.sh vendor/UTM
 
       - name: Archive TCTI sysroot
