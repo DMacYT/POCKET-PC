@@ -1,0 +1,23 @@
+name: No-JIT source audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Sources/Engine/**"
+      - "scripts/verify_no_jit_source.sh"
+      - ".github/workflows/no-jit-audit.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify no-JIT source constraints
+        run: bash scripts/verify_no_jit_source.sh
