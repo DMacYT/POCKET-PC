@@ -13,6 +13,7 @@ settings:
     INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
     INFOPLIST_KEY_CFBundleDisplayName: "POCKET PC"
+    SWIFT_OBJC_BRIDGING_HEADER: Sources/POCKETPC-Bridging-Header.h
 targets:
   POCKET-PC:
     type: application
