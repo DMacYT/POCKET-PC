@@ -28,17 +28,29 @@ struct MachineDetailView: View {
                             Label(imageName, systemImage: "opticaldisc")
                                 .font(.footnote)
                                 .textSelection(.enabled)
-                            Button("Replace installation image", systemImage: "arrow.triangle.2.circlepath") {
+                            Button {
                                 showingImagePicker = true
+                            } label: {
+                                Label("Replace installation image", systemImage: "arrow.triangle.2.circlepath")
                             }
                         } else {
-                            ContentUnavailableView(
-                                "No ISO selected",
-                                systemImage: "opticaldisc",
-                                description: Text("Import an operating-system installation ISO.")
-                            )
-                            Button("Import ISO", systemImage: "plus") {
+                            VStack(spacing: 8) {
+                                Image(systemName: "opticaldisc")
+                                    .font(.largeTitle)
+                                    .foregroundStyle(.secondary)
+                                Text("No ISO selected")
+                                    .font(.headline)
+                                Text("Import an operating-system installation ISO.")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.center)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            Button {
                                 showingImagePicker = true
+                            } label: {
+                                Label("Import ISO", systemImage: "plus")
                             }
                         }
                     }
@@ -52,7 +64,10 @@ struct MachineDetailView: View {
                     }
                 }
             } else {
-                ContentUnavailableView("Machine not found", systemImage: "desktopcomputer")
+                VStack(spacing: 10) {
+                    Image(systemName: "desktopcomputer").font(.largeTitle)
+                    Text("Machine not found").font(.headline)
+                }
             }
         }
         .navigationTitle(machine?.name ?? "Virtual PC")
