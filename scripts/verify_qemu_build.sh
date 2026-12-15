@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 
 UTM_DIR="${1:-vendor/UTM}"
@@ -15,11 +15,28 @@ fail() {
 [[ -f "$BUILD_DIR/BUILD_SUCCESS" ]] || fail "UTM dependency build did not create BUILD_SUCCESS"
 [[ -f "$QEMU_DIR/config.log" ]] || fail "QEMU configure log is missing"
 
-# The UTM build script must have selected the threaded interpreter explicitly.
+# Verify the selected backend from QEMU's generated build configuration,
+# rather than trusting only the configure command line.
+CONFIG_HEADER="$(find "$QEMU_DIR" -name config-host.h -type f -print -quit)"
+[[ -n "$CONFIG_HEADER" ]] || fail "QEMU config-host.h is missing"
+grep -Eq '^#define CONFIG_TCG_THREADED_INTERPRETER 1$' "$CONFIG_HEADER" \
+  || fail "QEMU did not select CONFIG_TCG_THREADED_INTERPRETER"
+if grep -Eq '^#define CONFIG_TCG_INTERPRETER 1$' "$CONFIG_HEADER"; then
+  fail "generic TCI was selected instead of the AArch64 threaded interpreter"
+fi
+
 grep -Fq -- "--enable-tcg-threaded-interpreter" "$QEMU_DIR/config.log" \
   || fail "QEMU configure log does not contain --enable-tcg-threaded-interpreter"
 
-# These are the two guest CPU targets required by the app's x86 and x86_64 modes.
+# The TCTI gadget generator must have run as part of the actual QEMU build.
+GADGET_HEADER="$(find "$QEMU_DIR" -name tcti_gadgets.h -type f -print -quit)"
+[[ -n "$GADGET_HEADER" && -s "$GADGET_HEADER" ]] \
+  || fail "generated AArch64 TCTI gadget table is missing"
+
+grep -Eq '^#define CONFIG_VNC 1$' "$CONFIG_HEADER" \
+  || fail "QEMU VNC server was not compiled in"
+
+# These are the QEMU shared frameworks UTM's launcher resolves by name.
 for target in i386 x86_64; do
   framework="$SYSROOT/Frameworks/qemu-${target}-softmmu.framework"
   binary="$framework/qemu-${target}-softmmu"
@@ -30,23 +47,22 @@ for target in i386 x86_64; do
   echo "Verified arm64 QEMU framework: $framework"
 done
 
-# QEMU's coroutine implementation for this iOS TCTI build depends on libucontext.
-[[ -d "$SYSROOT/Frameworks/ucontext.framework" || -d "$SYSROOT/Frameworks/libucontext.framework" ]] \
-  || echo "NOTICE: libucontext is not packaged as a standalone framework; inspect QEMU link dependencies."
-
-echo "TCTI sysroot exists: $SYSROOT"
-echo "Build marker exists: $BUILD_DIR/BUILD_SUCCESS"
-echo "Threaded interpreter configure flag verified."
-find "$SYSROOT/Frameworks" -maxdepth 2 -type f -name 'qemu-*' -print
+echo "TCTI backend, generated gadget table, VNC backend, and guest frameworks verified."
+echo "This verifies build configuration and artifacts, not successful guest boot or a full runtime JIT audit."
 
 cat > "$UTM_DIR/POCKET-PC-build-provenance.txt" <<'EOF'
-POCKET PC no-JIT QEMU build provenance
+POCKET PC no-runtime-JIT QEMU build provenance
 UTM repository: https://github.com/utmapp/UTM
 UTM revision: 3d4b8d8cb1ce93a8b1a9610695c12487685f0c15
+QEMU repository: https://github.com/utmapp/qemu
+QEMU tag: v10.0.12-utm
 Platform: ios-tci
 Host architecture: arm64
 QEMU source archive: qemu-10.0.12-utm.tar.xz
 Required configure option: --enable-tcg-threaded-interpreter
+Required backend: CONFIG_TCG_THREADED_INTERPRETER
+Required generated source: tcg/tcti_gadgets.h
+Required display backend: VNC
 Required guest frameworks: qemu-i386-softmmu, qemu-x86_64-softmmu
-This verifies the configure option and framework binaries. It is not, by itself, a complete binary-level JIT audit.
+TCTI uses precompiled AArch64 gadget sequences with threaded dispatch; it does not JIT-compile guest code at runtime.
 EOF
