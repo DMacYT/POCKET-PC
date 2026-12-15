@@ -16,7 +16,7 @@ enum QEMUConfigurationBuilder {
         let cpu = machine.architecture == .x86 ? "qemu32" : "qemu64"
 
         return [
-            "machine": "pc-i440fx-7.2",
+            "machine": "pc-i440fx-10.0",
             "architecture": machine.architecture.rawValue,
             "cpu": cpu,
             "memoryMiB": memory,
