@@ -58,6 +58,18 @@ struct MachineDetailView: View {
                         }
                     }
 
+                    Section("Virtual hard disk") {
+                        Label(
+                            machine.virtualDiskName ?? "\(machine.diskSizeGiB) GB disk will be created on first start",
+                            systemImage: "externaldrive"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(machine.virtualDiskName == nil ? .secondary : .green)
+                        Text("The disk is stored inside the app and persists between sessions.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+
                     Section("Start virtual machine") {
                         Button {
                             startMachine(machine)
@@ -123,7 +135,8 @@ struct MachineDetailView: View {
         Task {
             let engine = NoJITEmulatorEngine()
             do {
-                try await engine.start(configuration: machine, bootImageURL: imageURL)
+                let diskURL = try store.ensureVirtualDisk(for: machine.id)
+                try await engine.start(configuration: machine, bootImageURL: imageURL, diskImageURL: diskURL)
             } catch {
                 launchError = error.localizedDescription
                 showingLaunchError = true
