@@ -70,7 +70,7 @@ final class NoJITEmulatorEngine: EmulatorEngine {
             }
             state = .running
         } catch {
-            if case .failed = state {
+            if case .failed(_) = state {
                 throw error
             }
             state = .failed(error.localizedDescription)
