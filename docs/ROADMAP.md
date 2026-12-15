@@ -24,7 +24,8 @@
 - [ ] Boot a tiny x86 guest using the interpreter
 - [ ] Render guest framebuffer
 - [ ] Implement touch mouse and on-screen keyboard
-- [ ] Persist virtual disk and machine state
+- [x] Create and persist a sparse raw virtual disk file
+- [ ] Connect virtual disk I/O to QEMU and persist machine runtime state
 - [ ] Test pause/resume and backgrounding on physical hardware
 
 ## Milestone 4 — Legacy PC compatibility
