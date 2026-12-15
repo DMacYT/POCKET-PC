@@ -17,7 +17,7 @@
 - [ ] Cross-compile QEMU system emulation for iOS arm64
 - [ ] Confirm no executable-code cache/JIT path is compiled or invoked
 - [ ] Record all third-party licenses and notices
-- [ ] Add a minimal native bridge
+- [x] Add C/Swift native bridge contract (placeholder only; QEMU is not linked)
 
 ## Milestone 3 — First boot
 
