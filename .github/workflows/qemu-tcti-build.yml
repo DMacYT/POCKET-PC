@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: qemu-tcti-ios-arm64
+  group: qemu-tcti-ios-arm64-minimal
   cancel-in-progress: false
 
 jobs:
