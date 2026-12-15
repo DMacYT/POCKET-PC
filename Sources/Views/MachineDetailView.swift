@@ -74,7 +74,7 @@ struct MachineDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(
             isPresented: $showingImagePicker,
-            allowedContentTypes: [.data],
+            allowedContentTypes: [UTType(filenameExtension: "iso") ?? .data],
             allowsMultipleSelection: false,
             onCompletion: handleImport
         )
