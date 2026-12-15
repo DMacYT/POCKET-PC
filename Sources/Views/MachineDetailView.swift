@@ -10,6 +10,8 @@ struct MachineDetailView: View {
     @State private var launchError: String?
     @State private var showingLaunchError = false
     @State private var isLaunching = false
+    @State private var activeEngine: NoJITEmulatorEngine?
+    @State private var showingDisplay = false
 
     private var machine: VirtualMachineConfiguration? {
         store.machine(id: machineID)
@@ -106,6 +108,12 @@ struct MachineDetailView: View {
         }
         .navigationTitle(machine?.name ?? "Virtual PC")
         .navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(isPresented: $showingDisplay, onDismiss: stopMachine) {
+            if let machine {
+                EmulatorDisplayView(machineName: machine.name)
+                    .ignoresSafeArea()
+            }
+        }
         .fileImporter(
             isPresented: $showingImagePicker,
             allowedContentTypes: [UTType(filenameExtension: "iso") ?? .data],
@@ -134,14 +142,25 @@ struct MachineDetailView: View {
         isLaunching = true
         Task {
             let engine = NoJITEmulatorEngine()
+            activeEngine = engine
             do {
                 let diskURL = try store.ensureVirtualDisk(for: machine.id)
                 try await engine.start(configuration: machine, bootImageURL: imageURL, diskImageURL: diskURL)
+                showingDisplay = true
             } catch {
+                activeEngine = nil
                 launchError = error.localizedDescription
                 showingLaunchError = true
             }
             isLaunching = false
+        }
+    }
+
+    private func stopMachine() {
+        guard let engine = activeEngine else { return }
+        Task {
+            await engine.stop()
+            activeEngine = nil
         }
     }
 
