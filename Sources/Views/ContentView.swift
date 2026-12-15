@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var machines: [VirtualMachineConfiguration] = []
+    @StateObject private var store = VirtualMachineStore()
     @State private var showingCreateMachine = false
 
     var body: some View {
@@ -10,14 +10,19 @@ struct ContentView: View {
                 Color(red: 0.035, green: 0.045, blue: 0.065)
                     .ignoresSafeArea()
 
-                if machines.isEmpty {
+                if store.machines.isEmpty {
                     emptyState
                 } else {
                     List {
-                        ForEach(machines) { machine in
-                            MachineRow(machine: machine)
-                                .listRowBackground(Color.white.opacity(0.045))
+                        ForEach(store.machines) { machine in
+                            NavigationLink {
+                                MachineDetailView(machineID: machine.id, store: store)
+                            } label: {
+                                MachineRow(machine: machine)
+                            }
+                            .listRowBackground(Color.white.opacity(0.045))
                         }
+                        .onDelete(perform: store.deleteMachines)
                     }
                     .scrollContentBackground(.hidden)
                 }
@@ -32,10 +37,15 @@ struct ContentView: View {
                     }
                     .accessibilityLabel("Create virtual machine")
                 }
+                ToolbarItem(placement: .topBarLeading) {
+                    if !store.machines.isEmpty {
+                        EditButton()
+                    }
+                }
             }
             .sheet(isPresented: $showingCreateMachine) {
                 CreateMachineView { machine in
-                    machines.append(machine)
+                    store.add(machine)
                 }
             }
         }
@@ -51,7 +61,7 @@ struct ContentView: View {
             Text("Your virtual PC")
                 .font(.title2.bold())
 
-            Text("Create a virtual machine to get started. The no-JIT interpreter engine is not integrated yet.")
+            Text("Create a virtual machine, configure its hardware and add an installation ISO.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -88,13 +98,16 @@ private struct MachineRow: View {
                 Text("\(machine.architecture.rawValue) • \(machine.memoryMiB) MB RAM • \(machine.cpuCores) CPU")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                Text(machine.bootImageName ?? "No installation image")
+                    .font(.caption2)
+                    .foregroundStyle(machine.bootImageName == nil ? .orange : .green)
             }
 
             Spacer()
 
-            Text("NOT RUNNING")
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(.orange)
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
         }
         .padding(.vertical, 6)
     }
