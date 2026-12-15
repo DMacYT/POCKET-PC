@@ -49,6 +49,7 @@ minimal_downloads = """download_all () {
     download $GCRYPT_SRC
     download $PIXMAN_SRC
     download $OPENSSL_SRC
+    download $QEMU_SRC
     clone $LIBUCONTEXT_REPO $LIBUCONTEXT_COMMIT "$LIBUCONTEXT_SUBDIRS"
 }
 """
