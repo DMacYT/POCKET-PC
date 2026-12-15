@@ -17,7 +17,7 @@ fi
 
 echo "TCTI sysroot exists: $SYSROOT"
 echo "Build marker exists: $BUILD_DIR/BUILD_SUCCESS"
-find "$SYSROOT" -maxdepth 3 \( -name '*qemu*' -o -name 'libucontext*' \) -print | head -80
+find "$SYSROOT" -maxdepth 3 \( -name '*qemu*' -o -name 'libucontext*' \) -print
 
 cat > "$UTM_DIR/POCKET-PC-build-provenance.txt" <<'EOF'
 POCKET PC no-JIT QEMU build provenance
