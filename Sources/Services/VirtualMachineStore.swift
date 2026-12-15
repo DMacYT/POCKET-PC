@@ -121,8 +121,17 @@ final class VirtualMachineStore: ObservableObject {
         }
     }
 
-    enum StoreError: Error {
+    enum StoreError: LocalizedError {
         case machineNotFound
         case diskCreationFailed
+
+        var errorDescription: String? {
+            switch self {
+            case .machineNotFound:
+                return "The selected virtual machine no longer exists."
+            case .diskCreationFailed:
+                return "Could not create the virtual hard disk in the app's storage."
+            }
+        }
     }
 }
