@@ -1,6 +1,6 @@
 import Foundation
 
-enum GuestArchitecture: String, CaseIterable, Identifiable {
+enum GuestArchitecture: String, CaseIterable, Identifiable, Codable {
     case x86 = "x86"
     case x86_64 = "x86_64"
 
