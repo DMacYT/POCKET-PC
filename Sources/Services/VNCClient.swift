@@ -1,5 +1,7 @@
 import Foundation
 import Network
+import Combine
+import CoreFoundation
 import UIKit
 import CoreGraphics
 
@@ -200,16 +202,14 @@ final class VNCClient: ObservableObject {
                     let rectWidth = Int(readUInt16(input, at: 4))
                     let rectHeight = Int(readUInt16(input, at: 6))
                     let encoding = Int32(bitPattern: readUInt32(input, at: 8))
-                    input.removeFirst(12)
-
                     if encoding == 0 {
                         let byteCount = rectWidth * rectHeight * 4
                         guard rectWidth >= 0, rectHeight >= 0,
                               byteCount <= 64 * 1024 * 1024,
-                              input.count >= byteCount else {
-                            input.insert(contentsOf: [], at: 0)
+                              input.count >= 12 + byteCount else {
                             return
                         }
+                        input.removeFirst(12)
                         copyRawRectangle(input.prefix(byteCount), x: x, y: y, rectWidth: rectWidth, rectHeight: rectHeight)
                         input.removeFirst(byteCount)
                     } else if encoding == -223 {
@@ -218,6 +218,7 @@ final class VNCClient: ObservableObject {
                             fail("Invalid VNC desktop size")
                             return
                         }
+                        input.removeFirst(12)
                         width = rectWidth
                         height = rectHeight
                         pixels = [UInt8](repeating: 0, count: width * height * 4)
@@ -225,13 +226,10 @@ final class VNCClient: ObservableObject {
                             self.framebufferSize = CGSize(width: rectWidth, height: rectHeight)
                         }
                     } else if encoding == 1 {
-                        guard input.count >= 4 else {
-                            input.insert(contentsOf: [], at: 0)
-                            return
-                        }
-                        let sourceX = Int(readUInt16(input, at: 0))
-                        let sourceY = Int(readUInt16(input, at: 2))
-                        input.removeFirst(4)
+                        guard input.count >= 16 else { return }
+                        let sourceX = Int(readUInt16(input, at: 12))
+                        let sourceY = Int(readUInt16(input, at: 14))
+                        input.removeFirst(16)
                         copyRectangle(sourceX: sourceX, sourceY: sourceY, x: x, y: y, rectWidth: rectWidth, rectHeight: rectHeight)
                     } else {
                         fail("Unsupported VNC rectangle encoding: \(encoding)")
