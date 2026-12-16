@@ -17,6 +17,13 @@ struct MachineDetailView: View {
         store.machine(id: machineID)
     }
 
+    private func virtualDiskDescription(for machine: VirtualMachineConfiguration) -> String {
+        if let diskName = machine.virtualDiskName {
+            return diskName
+        }
+        return String(machine.diskSizeGiB) + " GB disk will be created on first start"
+    }
+
     var body: some View {
         Group {
             if let machine {
@@ -61,10 +68,7 @@ struct MachineDetailView: View {
                     }
 
                     Section("Virtual hard disk") {
-                        Label(
-                            machine.virtualDiskName ?? "\(machine.diskSizeGiB) GB disk will be created on first start",
-                            systemImage: "externaldrive"
-                        )
+                        Label(virtualDiskDescription(for: machine), systemImage: "externaldrive")
                         .font(.footnote)
                         .foregroundStyle(machine.virtualDiskName == nil ? .secondary : .green)
                         Text("The disk is stored inside the app and persists between sessions.")
