@@ -104,8 +104,12 @@ minimal = """build_qemu_dependencies () {
 source = source[:start] + minimal + source[end:]
 
 old = """build_qemu_dependencies
-build $QEMU_DIR --cross-prefix="" $QEMU_PLATFORM_BUILD_FLAGS $QEMU_DEBUG_FLAGS --enable-vnc
+build $QEMU_DIR --cross-prefix="" $QEMU_PLATFORM_BUILD_FLAGS $QEMU_DEBUG_FLAGS
+build_spice_client
+build_vulkan_drivers
+build_d3d_drivers
 fixup_all
+remove_shared_gst_plugins # another hack...
 """
 new = """build_qemu_dependencies
 build $QEMU_DIR --cross-prefix="" $QEMU_PLATFORM_BUILD_FLAGS $QEMU_DEBUG_FLAGS --enable-vnc
