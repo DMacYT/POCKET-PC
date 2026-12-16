@@ -91,6 +91,10 @@ struct EmulatorDisplayView: View {
                 .autocorrectionDisabled()
                 .opacity(0.01)
                 .frame(width: 1, height: 1)
+                .onSubmit {
+                    vnc.sendKey(keysym: 0xff0d, down: true)
+                    vnc.sendKey(keysym: 0xff0d, down: false)
+                }
                 .onChange(of: keyboardText) { newValue in
                     for scalar in newValue.unicodeScalars {
                         let keysym = scalar.value <= 0xff ? scalar.value : (0x01000000 | scalar.value)
