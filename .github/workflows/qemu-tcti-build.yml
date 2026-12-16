@@ -13,10 +13,8 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: qemu-tcti-ios-arm64-minimal
-  cancel-in-progress: false
-
+# Do not use a shared concurrency group here: GitHub keeps only one pending
+# run per group, which can silently cancel a long macOS toolchain build.
 jobs:
   build-ios-tcti:
     name: Build minimal iOS arm64 threaded-interpreter QEMU
