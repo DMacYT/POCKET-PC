@@ -44,6 +44,10 @@ new_tci_flags = '''    *-tci )
         HVF_FLAGS="--disable-hvf"
         if [ "$ARCH" == "arm64" ]; then
             TCI_BUILD_FLAGS='''
+
+if old_tci_flags not in source:
+    raise SystemExit("Could not find final TCI flag block")
+source = source.replace(old_tci_flags, new_tci_flags, 1)
 '''
 new_tci = '''    *-tci )
         HVF_FLAGS="--disable-hvf"
