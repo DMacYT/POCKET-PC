@@ -112,7 +112,7 @@ fixup_all
 remove_shared_gst_plugins # another hack...
 """
 new = """build_qemu_dependencies
-build $QEMU_DIR --cross-prefix="" $QEMU_PLATFORM_BUILD_FLAGS $QEMU_DEBUG_FLAGS --enable-vnc
+build $QEMU_DIR --cross-prefix="" $QEMU_PLATFORM_BUILD_FLAGS $QEMU_DEBUG_FLAGS --enable-vnc --cross-file "$MESON_CROSS"
 fixup_all
 """
 if old not in source:
