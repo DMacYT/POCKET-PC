@@ -34,6 +34,16 @@ source = source.replace(old_build, new_build, 1)
 # Hypervisor.framework path or rely on its private entitlements.
 old_tci = '''    *-tci )
         if [ "$ARCH" == "arm64" ]; then
+# The later iOS SDK selection block resets HVF_FLAGS for all device builds.
+# Override it again inside the final TCI flag selection so the generated QEMU
+# configure command cannot enable Apple's private Hypervisor.framework path.
+old_tci_flags = '''    *-tci )
+        if [ "$ARCH" == "arm64" ]; then
+            TCI_BUILD_FLAGS='''
+new_tci_flags = '''    *-tci )
+        HVF_FLAGS="--disable-hvf"
+        if [ "$ARCH" == "arm64" ]; then
+            TCI_BUILD_FLAGS='''
 '''
 new_tci = '''    *-tci )
         HVF_FLAGS="--disable-hvf"
