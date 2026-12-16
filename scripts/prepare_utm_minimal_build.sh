@@ -34,20 +34,6 @@ source = source.replace(old_build, new_build, 1)
 # Hypervisor.framework path or rely on its private entitlements.
 old_tci = '''    *-tci )
         if [ "$ARCH" == "arm64" ]; then
-# The later iOS SDK selection block resets HVF_FLAGS for all device builds.
-# Override it again inside the final TCI flag selection so the generated QEMU
-# configure command cannot enable Apple's private Hypervisor.framework path.
-old_tci_flags = '''    *-tci )
-        if [ "$ARCH" == "arm64" ]; then
-            TCI_BUILD_FLAGS='''
-new_tci_flags = '''    *-tci )
-        HVF_FLAGS="--disable-hvf"
-        if [ "$ARCH" == "arm64" ]; then
-            TCI_BUILD_FLAGS='''
-
-if old_tci_flags not in source:
-    raise SystemExit("Could not find final TCI flag block")
-source = source.replace(old_tci_flags, new_tci_flags, 1)
 '''
 new_tci = '''    *-tci )
         HVF_FLAGS="--disable-hvf"
@@ -56,6 +42,20 @@ new_tci = '''    *-tci )
 if old_tci not in source:
     raise SystemExit("Could not find expected ios-tci platform block")
 source = source.replace(old_tci, new_tci, 1)
+
+# The later iOS SDK selection block resets HVF_FLAGS for all device builds.
+# Override it again inside the final TCI flag selection so private HVF is not
+# accidentally re-enabled by the upstream ios* platform defaults.
+old_tci_flags = '''    *-tci )
+        if [ "$ARCH" == "arm64" ]; then
+            TCI_BUILD_FLAGS='''
+new_tci_flags = '''    *-tci )
+        HVF_FLAGS="--disable-hvf"
+        if [ "$ARCH" == "arm64" ]; then
+            TCI_BUILD_FLAGS='''
+if old_tci_flags not in source:
+    raise SystemExit("Could not find final TCI flag block")
+source = source.replace(old_tci_flags, new_tci_flags, 1)
 
 # The upstream preflight also requires GPU-stack tools that this headless build
 # intentionally does not compile or link.
