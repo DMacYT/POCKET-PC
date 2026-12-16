@@ -48,11 +48,11 @@ source = source.replace(old_tci, new_tci, 1)
 # accidentally re-enabled by the upstream ios* platform defaults.
 old_tci_flags = '''    *-tci )
         if [ "$ARCH" == "arm64" ]; then
-            TCI_BUILD_FLAGS='''
+            TCI_BUILD_FLAGS="'''
 new_tci_flags = '''    *-tci )
         HVF_FLAGS="--disable-hvf"
         if [ "$ARCH" == "arm64" ]; then
-            TCI_BUILD_FLAGS='''
+            TCI_BUILD_FLAGS="'''
 if old_tci_flags not in source:
     raise SystemExit("Could not find final TCI flag block")
 source = source.replace(old_tci_flags, new_tci_flags, 1)
