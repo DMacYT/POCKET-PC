@@ -290,11 +290,18 @@ final class VNCClient: ObservableObject {
               sourceX + rectWidth <= width, sourceY + rectHeight <= height,
               x + rectWidth <= width, y + rectHeight <= height else { return }
         let rowBytes = rectWidth * 4
+        var temporary = [UInt8](repeating: 0, count: rowBytes * rectHeight)
         for row in 0..<rectHeight {
             let sourceStart = ((sourceY + row) * width + sourceX) * 4
+            let temporaryStart = row * rowBytes
+            temporary.replaceSubrange(temporaryStart..<(temporaryStart + rowBytes),
+                                      with: pixels[sourceStart..<(sourceStart + rowBytes)])
+        }
+        for row in 0..<rectHeight {
             let destinationStart = ((y + row) * width + x) * 4
-            let copy = Array(pixels[sourceStart..<(sourceStart + rowBytes)])
-            pixels.replaceSubrange(destinationStart..<(destinationStart + rowBytes), with: copy)
+            let temporaryStart = row * rowBytes
+            pixels.replaceSubrange(destinationStart..<(destinationStart + rowBytes),
+                                   with: temporary[temporaryStart..<(temporaryStart + rowBytes)])
         }
     }
 
