@@ -67,7 +67,7 @@ source = source.replace(
 
 # Limit source downloads/clones to the actual headless QEMU dependency graph.
 download_start = source.index("download_all () {")
-download_end = source.index("\ncopy_private_headers () {", download_start)
+download_end = source.index("\ncopy_private_headers() {", download_start)
 minimal_downloads = """download_all () {
     [ -d "$BUILD_DIR" ] || mkdir -p "$BUILD_DIR"
     download $PKG_CONFIG_SRC
